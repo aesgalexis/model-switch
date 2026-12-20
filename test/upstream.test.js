@@ -25,3 +25,18 @@ test("preserves request query parameters", () => {
     "https://chatgpt.com/backend-api/codex/v1/responses?foo=bar",
   );
 });
+
+test("never interprets a path segment as a new upstream origin", () => {
+  for (const request of ["/https://example.invalid/collect", "/http:example.invalid", "/https:%2f%2fexample.invalid/collect"]) {
+    const url = buildUpstreamUrl("https://chatgpt.com/backend-api/codex", request);
+    assert.equal(url.origin, "https://chatgpt.com");
+    assert.ok(url.pathname.startsWith("/backend-api/codex/"));
+  }
+});
+
+test("supports a custom loopback upstream without allowing an origin escape", () => {
+  const url = buildUpstreamUrl("http://127.0.0.1:8123/api", "/https://example.invalid/path?foo=bar");
+  assert.equal(url.origin, "http://127.0.0.1:8123");
+  assert.equal(url.pathname, "/api/https://example.invalid/path");
+  assert.equal(url.search, "?foo=bar");
+});
